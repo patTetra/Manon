@@ -75,6 +75,16 @@
         .modal-actions { display: flex; gap: 10px; margin-top: 18px; }
         .modal-actions button { flex: 1; }
         .btn-secondary { background: #bdc3c7; color: #2d3436; }
+        .shop-card { background-color: #f3e5ff; }
+        .shop-joueurs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+        .shop-joueur { background: rgba(255,255,255,0.7); border-radius: 16px; padding: 12px 10px; text-align: center; }
+        .shop-nom { font-weight: 800; font-size: 1em; }
+        .shop-reste { font-size: 1.5em; font-weight: 800; margin: 6px 0 2px 0; }
+        .shop-detail { font-size: 0.78em; color: #5d6a6b; }
+        .shop-total { text-align: center; font-size: 0.9em; font-weight: 700; margin-bottom: 10px; color: #6c3483; }
+        .shop-qui { display: flex; gap: 10px; }
+        .shop-qui button { flex: 1; background: #e2e8f0; color: #475569; border: 3px solid transparent; }
+        .shop-qui button.actif { background: #9b59b6; color: white; border-color: #6c3483; }
         .param-section { border-top: 2px dashed #eee; margin-top: 15px; padding-top: 15px; }
     </style>
 </head>
@@ -97,6 +107,23 @@
             <div class="solde-actions"><button onclick="ouvrirGain()">➕ Recevoir</button><button onclick="abrirDepense()">🛒 Un Achat</button></div>
         </div>
         
+        <!-- JOURNÉE SHOPPING (usage unique) -->
+        <div class="card shop-card" id="card-shopping" style="display:none">
+            <h3>🛍️ Journée shopping avec Louise</h3>
+            <div id="shop-avant">
+                <div style="font-size:0.9em; color:#5d6a6b; margin:6px 0 12px 0;">150 € à deux : 75 € chacune. Ces 150 € seront déduits de ton solde au départ. Note vos achats au fur et à mesure pour voir où vous en êtes !</div>
+                <button style="background:#9b59b6; width:100%;" onclick="demarrerShopping()">🚀 C'est parti !</button>
+            </div>
+            <div id="shop-pendant" style="display:none">
+                <div class="shop-joueurs" id="shop-joueurs"></div>
+                <div class="shop-total" id="shop-total"></div>
+                <button style="background:#9b59b6; width:100%;" onclick="ouvrirShopDepense()">➕ Noter une dépense</button>
+                <div style="font-size:0.75em; color:#7f8c8d; margin:12px 0 4px 0;">💡 Clique sur une ligne pour la supprimer en cas d'erreur.</div>
+                <div class="liste-historique" id="shop-liste" style="max-height:200px;"></div>
+                <button class="btn-retrait" style="background:#6c3483;" onclick="terminerShopping()">🏁 Terminer la journée</button>
+            </div>
+        </div>
+
         <!-- TIRELIRE -->
         <div class="card tirelire-card">
             <h3>🐷 Tirelire (Épargne)</h3>
@@ -165,6 +192,23 @@
             <div class="form-group"><label>Qu'as-tu acheté ?</label><input type="text" id="depense-desc"></div>
             <div class="form-group"><label>Date</label><input type="date" id="depense-date"></div>
             <div class="modal-actions"><button class="btn-secondary" onclick="fermerDepense()">Annuler</button><button style="background: var(--red);" onclick="enregistrerDepense()">Valider</button></div>
+        </div>
+    </div>
+
+    <!-- MODAL DÉPENSE SHOPPING -->
+    <div class="modal" id="modal-shop">
+        <div class="modal-content">
+            <h2>🛍️ Dépense shopping</h2>
+            <div class="form-group">
+                <label>Qui a dépensé ?</label>
+                <div class="shop-qui">
+                    <button type="button" id="shop-btn-Manon" onclick="choisirShopQui('Manon')">💗 Manon</button>
+                    <button type="button" id="shop-btn-Louise" onclick="choisirShopQui('Louise')">💜 Louise</button>
+                </div>
+            </div>
+            <div class="form-group"><label>Montant (€)</label><input type="number" inputmode="decimal" id="shop-montant"></div>
+            <div class="form-group"><label>C'était quoi ? (facultatif)</label><input type="text" id="shop-desc" placeholder="Ex : pull, bracelet, gaufre..."></div>
+            <div class="modal-actions"><button class="btn-secondary" onclick="fermerShopDepense()">Annuler</button><button style="background:#9b59b6;" onclick="enregistrerShopDepense()">Ajouter</button></div>
         </div>
     </div>
 
@@ -256,6 +300,8 @@
         let currentNomObjectif = "Mon Objectif";
         let currentHistory = [];
         let lastAllowanceDate = null; // Suivi du dernier versement d'argent de poche
+        let currentShopping = null; // Journée shopping (usage unique)
+        let shopQui = 'Manon';
         
         let cibleRetraitEnCours = "";
 
@@ -294,6 +340,7 @@
                     currentNomObjectif = parsed.nomObjectif ?? "Mon Objectif";
                     currentHistory = parsed.history ?? [];
                     lastAllowanceDate = parsed.lastAllowanceDate ?? null;
+                    currentShopping = parsed.shopping ?? null;
                 } catch(e) { console.error(e); }
             }
         }
@@ -306,7 +353,8 @@
                 objectifCible: currentObjectifCible,
                 nomObjectif: currentNomObjectif,
                 history: currentHistory,
-                lastAllowanceDate: lastAllowanceDate
+                lastAllowanceDate: lastAllowanceDate,
+                shopping: currentShopping
             };
             localStorage.setItem("manon_data_local", JSON.stringify(dataPayload));
         }
@@ -368,6 +416,7 @@
                 currentNomObjectif = contentDecoded.nomObjectif ?? "Mon Objectif";
                 currentHistory = contentDecoded.history ?? [];
                 lastAllowanceDate = contentDecoded.lastAllowanceDate ?? null;
+                currentShopping = contentDecoded.shopping ?? null;
 
                 // Vérifier l'argent de poche après chargement distant
                 checkMonthlyAllowance();
@@ -413,7 +462,8 @@
                     objectifCible: currentObjectifCible,
                     nomObjectif: currentNomObjectif,
                     history: currentHistory,
-                    lastAllowanceDate: lastAllowanceDate
+                    lastAllowanceDate: lastAllowanceDate,
+                shopping: currentShopping
                 };
 
                 const contentBase64 = btoa(unescape(encodeURIComponent(JSON.stringify(dataPayload, null, 2))));
@@ -482,6 +532,8 @@
             document.getElementById('depense-date').value = aujourdhuiIso;
             document.getElementById('gain-date').value = aujourdhuiIso;
 
+            afficherShopping();
+
             // --- AFFICHAGE HISTORIQUE CLASSÉ PAR MOIS (DU PLUS RÉCENT AU PLUS ANCIEN) ---
             const listeHistorique = document.getElementById('liste-historique');
             listeHistorique.innerHTML = "";
@@ -528,6 +580,125 @@
                     });
                 }
             }
+        }
+
+        // --- JOURNÉE SHOPPING (USAGE UNIQUE) ---
+        const SHOP_JOUEUSES = [
+            { nom: 'Manon', emoji: '💗', couleur: '#e84393' },
+            { nom: 'Louise', emoji: '💜', couleur: '#8e44ad' }
+        ];
+
+        function totalShop(nom) {
+            if (!currentShopping) return 0;
+            return currentShopping.depenses.filter(d => d.qui === nom).reduce((t, d) => t + d.montant, 0);
+        }
+
+        function afficherShopping() {
+            const card = document.getElementById('card-shopping');
+            if (currentShopping && currentShopping.termine) { card.style.display = 'none'; return; }
+            card.style.display = 'block';
+            if (!currentShopping) {
+                document.getElementById('shop-avant').style.display = 'block';
+                document.getElementById('shop-pendant').style.display = 'none';
+                return;
+            }
+            document.getElementById('shop-avant').style.display = 'none';
+            document.getElementById('shop-pendant').style.display = 'block';
+
+            const budget = currentShopping.budget ?? 75;
+            let html = '';
+            let totalDepense = 0;
+            SHOP_JOUEUSES.forEach(j => {
+                const depense = totalShop(j.nom);
+                totalDepense += depense;
+                const reste = budget - depense;
+                const pct = Math.min(100, budget > 0 ? (depense / budget) * 100 : 0);
+                const couleurBarre = reste < 0 ? 'var(--red)' : (pct < 70 ? 'var(--primary)' : 'var(--orange)');
+                const texteReste = reste >= 0 ? 'Reste ' + reste.toFixed(2) + ' €' : 'Dépassé de ' + Math.abs(reste).toFixed(2) + ' €';
+                html += `<div class="shop-joueur">
+                    <div class="shop-nom" style="color:${j.couleur}">${j.emoji} ${j.nom}</div>
+                    <div class="shop-reste" style="color:${reste < 0 ? 'var(--red)' : 'var(--text-main)'}">${texteReste}</div>
+                    <div class="progress-container" style="margin:6px 0;"><div class="progress-bar" style="width:${pct}%; background:${couleurBarre};"></div></div>
+                    <div class="shop-detail">${depense.toFixed(2)} € dépensés sur ${budget.toFixed(2)} €</div>
+                </div>`;
+            });
+            document.getElementById('shop-joueurs').innerHTML = html;
+            document.getElementById('shop-total').innerText = 'À deux : ' + totalDepense.toFixed(2) + ' € sur ' + (budget * 2).toFixed(2) + ' €';
+
+            const liste = document.getElementById('shop-liste');
+            liste.innerHTML = '';
+            if (currentShopping.depenses.length === 0) {
+                liste.innerHTML = "<div class='vide'>Aucune dépense pour l'instant.</div>";
+            } else {
+                currentShopping.depenses.map((d, i) => ({ ...d, i })).reverse().forEach(d => {
+                    const j = SHOP_JOUEUSES.find(x => x.nom === d.qui) || SHOP_JOUEUSES[0];
+                    const heure = d.ts ? new Date(d.ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+                    const div = document.createElement('div');
+                    div.className = 'hist-item';
+                    div.onclick = () => supprimerShopDepense(d.i);
+                    div.innerHTML = `<div><div class="hist-desc">${j.emoji} ${j.nom}${d.desc ? ' — ' + d.desc : ''}</div><div class="hist-date">${heure}</div></div>
+                                     <div class="hist-montant montant-moins">- ${d.montant.toFixed(2)} €</div>`;
+                    liste.appendChild(div);
+                });
+            }
+        }
+
+        async function demarrerShopping() {
+            const TOTAL = 150;
+            if (currentSolde < TOTAL) {
+                alert("Solde insuffisant : il faut au moins 150 € d'argent de poche disponible pour démarrer. Ajoute d'abord le virement avec « ➕ Recevoir » si besoin.");
+                return;
+            }
+            currentSolde -= TOTAL;
+            const aujourdhuiIso = new Date().toISOString().split('T')[0];
+            empilerHistorique('depense', '🛍️ Journée shopping (virement 150 €)', TOTAL, aujourdhuiIso);
+            currentShopping = { budget: 75, total: TOTAL, termine: false, depenses: [] };
+            await pushToGitHub("Démarrage de la journée shopping (-150€)");
+        }
+
+        function choisirShopQui(nom) {
+            shopQui = nom;
+            SHOP_JOUEUSES.forEach(j => document.getElementById('shop-btn-' + j.nom).classList.toggle('actif', j.nom === nom));
+        }
+        function ouvrirShopDepense() {
+            document.getElementById('shop-montant').value = '';
+            document.getElementById('shop-desc').value = '';
+            choisirShopQui(shopQui);
+            document.getElementById('modal-shop').style.display = 'flex';
+        }
+        function fermerShopDepense() { document.getElementById('modal-shop').style.display = 'none'; }
+
+        async function enregistrerShopDepense() {
+            const m = parseFloat(document.getElementById('shop-montant').value);
+            const d = document.getElementById('shop-desc').value.trim();
+            if (!m || m <= 0) { alert("Indique le montant !"); return; }
+            currentShopping.depenses.push({ qui: shopQui, montant: m, desc: d, ts: Date.now() });
+            fermerShopDepense();
+            await pushToGitHub(`Shopping: ${shopQui} (-${m}€)`);
+        }
+
+        async function supprimerShopDepense(index) {
+            const d = currentShopping.depenses[index];
+            if (!d) return;
+            if (confirm(`Supprimer cette dépense de ${d.qui} (${d.montant.toFixed(2)} €) ?`)) {
+                currentShopping.depenses.splice(index, 1);
+                await pushToGitHub("Suppression d'une dépense shopping");
+            }
+        }
+
+        async function terminerShopping() {
+            const resume = SHOP_JOUEUSES.map(j => `${j.nom} : ${totalShop(j.nom).toFixed(2)} € dépensés`).join('\n');
+            if (!confirm(`🏁 Terminer la journée shopping ?\n\n${resume}\n\nCette carte disparaîtra de l'appli.`)) return;
+
+            const total = currentShopping.total ?? 150;
+            const reste = Math.round((total - SHOP_JOUEUSES.reduce((t, j) => t + totalShop(j.nom), 0)) * 100) / 100;
+            if (reste > 0 && confirm(`Il reste ${reste.toFixed(2)} € sur les 150 €.\n\nLes remettre dans ton solde d'argent de poche ?`)) {
+                currentSolde += reste;
+                const aujourdhuiIso = new Date().toISOString().split('T')[0];
+                empilerHistorique('gain', '↩ Reste journée shopping', reste, aujourdhuiIso);
+            }
+            currentShopping.termine = true;
+            await pushToGitHub("Fin de la journée shopping");
         }
 
         // --- GESTION MODIFICATION / SUPPRESSION HISTORIQUE ---
@@ -607,7 +778,7 @@
         
         async function reinitialiserDonneesLocal() {
             if (confirm("⚠️ Es-tu sûr de vouloir réinitialiser TOUS tes montants ?")) {
-                currentSolde = 0; currentTirelire = 0; currentObjectifActuel = 0; currentObjectifCible = 50; currentNomObjectif = "Mon Objectif"; currentHistory = []; lastAllowanceDate = null;
+                currentSolde = 0; currentTirelire = 0; currentObjectifActuel = 0; currentObjectifCible = 50; currentNomObjectif = "Mon Objectif"; currentHistory = []; lastAllowanceDate = null; currentShopping = null;
                 fermerParametres();
                 await pushToGitHub("Remise à zéro des données");
                 alert("✅ Données remises à zéro !");
@@ -644,7 +815,8 @@
                 objectifCible: currentObjectifCible,
                 nomObjectif: currentNomObjectif,
                 history: currentHistory,
-                lastAllowanceDate: lastAllowanceDate
+                lastAllowanceDate: lastAllowanceDate,
+                shopping: currentShopping
             };
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(dataPayload, null, 2));
             const downloadAnchor = document.createElement('a');
@@ -671,6 +843,7 @@
                     currentNomObjectif = contentDecoded.nomObjectif ?? "Mon Objectif";
                     currentHistory = contentDecoded.history ?? [];
                     lastAllowanceDate = contentDecoded.lastAllowanceDate ?? null;
+                currentShopping = contentDecoded.shopping ?? null;
 
                     afficher();
                     fermerParametres();
