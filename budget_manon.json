@@ -1,6 +1,6 @@
 {
-  "solde": 4.699999999999994,
-  "tirelire": 63,
+  "solde": 0.6999999999999957,
+  "tirelire": 82,
   "objectifActuel": 35,
   "objectifCible": 300,
   "nomObjectif": "Tablette",
@@ -208,10 +208,22 @@
       "type": "depense",
       "desc": "Livre",
       "montant": 15.9
+    },
+    {
+      "date": "2026-11-30",
+      "type": "gain",
+      "desc": "Argent de poche",
+      "montant": 15
+    },
+    {
+      "date": "2026-12-03",
+      "type": "depense",
+      "desc": "🐷 Vers Tirelire",
+      "montant": 19
     }
   ],
   "lastAllowanceDate": {
     "year": 2026,
-    "month": 10
+    "month": 11
   }
 }
