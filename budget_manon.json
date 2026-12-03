@@ -1,5 +1,5 @@
 {
-  "solde": 0.6999999999999957,
+  "solde": 150.7,
   "tirelire": 82,
   "objectifActuel": 35,
   "objectifCible": 300,
@@ -220,6 +220,12 @@
       "type": "depense",
       "desc": "🐷 Vers Tirelire",
       "montant": 19
+    },
+    {
+      "date": "2026-12-03",
+      "type": "gain",
+      "desc": "Papa",
+      "montant": 150
     }
   ],
   "lastAllowanceDate": {
