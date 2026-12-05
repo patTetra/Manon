@@ -85,6 +85,8 @@
         .shop-qui { display: flex; gap: 10px; }
         .shop-qui button { flex: 1; background: #e2e8f0; color: #475569; border: 3px solid transparent; }
         .shop-qui button.actif { background: #9b59b6; color: white; border-color: #6c3483; }
+        .shop-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+        .shop-coffre { text-align: center; font-size: 0.95em; margin: 6px 0 10px 0; color: #6c3483; }
         .param-section { border-top: 2px dashed #eee; margin-top: 15px; padding-top: 15px; }
     </style>
 </head>
@@ -107,19 +109,24 @@
             <div class="solde-actions"><button onclick="ouvrirGain()">➕ Recevoir</button><button onclick="abrirDepense()">🛒 Un Achat</button></div>
         </div>
         
-        <!-- JOURNÉE SHOPPING (usage unique) -->
-        <div class="card shop-card" id="card-shopping" style="display:none">
-            <h3>🛍️ Journée shopping avec Louise</h3>
+        <!-- JOURNÉE SHOPPING -->
+        <div class="card shop-card" id="card-shopping">
+            <h3>🛍️ Journée shopping</h3>
+            <div class="shop-coffre">🔒 Coffre shopping : <b id="shop-coffre">0.00 €</b></div>
             <div id="shop-avant">
-                <div style="font-size:0.9em; color:#5d6a6b; margin:6px 0 12px 0;">150 € à deux : 75 € chacune. Ces 150 € seront déduits de ton solde au départ. Note vos achats au fur et à mesure pour voir où vous en êtes !</div>
-                <button style="background:#9b59b6; width:100%;" onclick="demarrerShopping()">🚀 C'est parti !</button>
+                <div id="shop-derniere" style="font-size:0.85em; color:#5d6a6b; margin-bottom:10px;"></div>
+                <button style="background:#9b59b6; width:100%;" onclick="demarrerShopping()">🚀 Démarrer une journée shopping</button>
             </div>
             <div id="shop-pendant" style="display:none">
                 <div class="shop-joueurs" id="shop-joueurs"></div>
                 <div class="shop-total" id="shop-total"></div>
-                <button style="background:#9b59b6; width:100%;" onclick="ouvrirShopDepense()">➕ Noter une dépense</button>
+                <div class="shop-actions">
+                    <button style="background:#27ae60;" onclick="ouvrirShopCredit()">➕ Crédit</button>
+                    <button style="background:#3498db;" onclick="ouvrirShopDon()">🔁 Donner</button>
+                </div>
+                <button style="background:#9b59b6; width:100%;" onclick="ouvrirShopDepense()">🛒 Noter une dépense</button>
                 <div style="font-size:0.75em; color:#7f8c8d; margin:12px 0 4px 0;">💡 Clique sur une ligne pour la supprimer en cas d'erreur.</div>
-                <div class="liste-historique" id="shop-liste" style="max-height:200px;"></div>
+                <div class="liste-historique" id="shop-liste" style="max-height:220px;"></div>
                 <button class="btn-retrait" style="background:#6c3483;" onclick="terminerShopping()">🏁 Terminer la journée</button>
             </div>
         </div>
@@ -198,17 +205,54 @@
     <!-- MODAL DÉPENSE SHOPPING -->
     <div class="modal" id="modal-shop">
         <div class="modal-content">
-            <h2>🛍️ Dépense shopping</h2>
+            <h2>🛒 Dépense shopping</h2>
             <div class="form-group">
                 <label>Qui a dépensé ?</label>
                 <div class="shop-qui">
-                    <button type="button" id="shop-btn-Manon" onclick="choisirShopQui('Manon')">💗 Manon</button>
-                    <button type="button" id="shop-btn-Louise" onclick="choisirShopQui('Louise')">💜 Louise</button>
+                    <button type="button" id="dep-btn-Manon" onclick="choisirShop('dep','Manon')">💗 Manon</button>
+                    <button type="button" id="dep-btn-Louise" onclick="choisirShop('dep','Louise')">💜 Louise</button>
                 </div>
             </div>
             <div class="form-group"><label>Montant (€)</label><input type="number" inputmode="decimal" id="shop-montant"></div>
             <div class="form-group"><label>C'était quoi ? (facultatif)</label><input type="text" id="shop-desc" placeholder="Ex : pull, bracelet, gaufre..."></div>
-            <div class="modal-actions"><button class="btn-secondary" onclick="fermerShopDepense()">Annuler</button><button style="background:#9b59b6;" onclick="enregistrerShopDepense()">Ajouter</button></div>
+            <div class="modal-actions"><button class="btn-secondary" onclick="fermerModalShop('modal-shop')">Annuler</button><button style="background:#9b59b6;" onclick="enregistrerShopDepense()">Ajouter</button></div>
+        </div>
+    </div>
+
+    <!-- MODAL CRÉDIT SHOPPING -->
+    <div class="modal" id="modal-shop-credit">
+        <div class="modal-content">
+            <h2>➕ Ajouter du crédit</h2>
+            <div class="form-group">
+                <label>Pour qui ?</label>
+                <div class="shop-qui">
+                    <button type="button" id="cre-btn-Manon" onclick="choisirShop('cre','Manon')">💗 Manon</button>
+                    <button type="button" id="cre-btn-Louise" onclick="choisirShop('cre','Louise')">💜 Louise</button>
+                </div>
+            </div>
+            <div class="form-group"><label>Montant (€)</label><input type="number" inputmode="decimal" id="shop-credit-montant"></div>
+            <div class="form-group">
+                <label>L'argent vient de…</label>
+                <select id="shop-credit-source"></select>
+            </div>
+            <div class="modal-actions"><button class="btn-secondary" onclick="fermerModalShop('modal-shop-credit')">Annuler</button><button style="background:#27ae60;" onclick="enregistrerShopCredit()">Ajouter</button></div>
+        </div>
+    </div>
+
+    <!-- MODAL DON SHOPPING -->
+    <div class="modal" id="modal-shop-don">
+        <div class="modal-content">
+            <h2>🔁 Donner de l'argent</h2>
+            <div class="form-group">
+                <label>Qui donne ?</label>
+                <div class="shop-qui">
+                    <button type="button" id="don-btn-Manon" onclick="choisirShop('don','Manon')">💗 Manon</button>
+                    <button type="button" id="don-btn-Louise" onclick="choisirShop('don','Louise')">💜 Louise</button>
+                </div>
+                <div id="shop-don-info" style="font-size:0.85em; color:#5d6a6b; margin-top:8px;"></div>
+            </div>
+            <div class="form-group"><label>Montant (€)</label><input type="number" inputmode="decimal" id="shop-don-montant"></div>
+            <div class="modal-actions"><button class="btn-secondary" onclick="fermerModalShop('modal-shop-don')">Annuler</button><button style="background:#3498db;" onclick="enregistrerShopDon()">Donner</button></div>
         </div>
     </div>
 
@@ -301,7 +345,7 @@
         let currentHistory = [];
         let lastAllowanceDate = null; // Suivi du dernier versement d'argent de poche
         let currentShopping = null; // Journée shopping (usage unique)
-        let shopQui = 'Manon';
+        
         
         let cibleRetraitEnCours = "";
 
@@ -582,123 +626,243 @@
             }
         }
 
-        // --- JOURNÉE SHOPPING (USAGE UNIQUE) ---
+        // --- JOURNÉES SHOPPING (réutilisables, avec coffre) ---
         const SHOP_JOUEUSES = [
             { nom: 'Manon', emoji: '💗', couleur: '#e84393' },
             { nom: 'Louise', emoji: '💜', couleur: '#8e44ad' }
         ];
+        const arrondi = x => Math.round(x * 100) / 100;
+        const autreJoueuse = n => n === 'Manon' ? 'Louise' : 'Manon';
+        const emojiDe = n => (SHOP_JOUEUSES.find(j => j.nom === n) || SHOP_JOUEUSES[0]).emoji;
+        const aujourdhui = () => new Date().toISOString().split('T')[0];
 
-        function totalShop(nom) {
-            if (!currentShopping) return 0;
-            return currentShopping.depenses.filter(d => d.qui === nom).reduce((t, d) => t + d.montant, 0);
+        // Remet en forme les anciennes données (première version de la journée shopping)
+        function migrerShopping() {
+            if (currentShopping && currentShopping.journee !== undefined && currentShopping.coffre !== undefined) return;
+            const vieux = currentShopping;
+            const neuf = { coffre: 0, journee: null, archives: [] };
+            if (vieux && !vieux.termine && Array.isArray(vieux.depenses)) {
+                const b = vieux.budget ?? 75;
+                neuf.journee = {
+                    debut: Date.now(),
+                    ajouts: [
+                        { pour: 'Manon', montant: b, source: 'depart', ts: 0 },
+                        { pour: 'Louise', montant: b, source: 'depart', ts: 0 }
+                    ],
+                    depenses: vieux.depenses,
+                    dons: []
+                };
+            }
+            currentShopping = neuf;
         }
 
+        function creditShop(nom) {
+            const j = currentShopping.journee;
+            if (!j) return 0;
+            let c = 0;
+            j.ajouts.forEach(a => { if (a.pour === nom) c += a.montant; });
+            j.dons.forEach(d => { if (d.vers === nom) c += d.montant; if (d.de === nom) c -= d.montant; });
+            return arrondi(c);
+        }
+        function totalShop(nom) {
+            const j = currentShopping.journee;
+            if (!j) return 0;
+            return arrondi(j.depenses.filter(d => d.qui === nom).reduce((t, d) => t + d.montant, 0));
+        }
+        function soldeShop(nom) { return arrondi(creditShop(nom) - totalShop(nom)); }
+
         function afficherShopping() {
-            const card = document.getElementById('card-shopping');
-            if (currentShopping && currentShopping.termine) { card.style.display = 'none'; return; }
-            card.style.display = 'block';
-            if (!currentShopping) {
+            migrerShopping();
+            document.getElementById('shop-coffre').innerText = currentShopping.coffre.toFixed(2) + ' €';
+            const j = currentShopping.journee;
+
+            if (!j) {
                 document.getElementById('shop-avant').style.display = 'block';
                 document.getElementById('shop-pendant').style.display = 'none';
+                const arch = currentShopping.archives || [];
+                const der = arch[arch.length - 1];
+                document.getElementById('shop-derniere').innerText = der
+                    ? `Dernière journée (${der.date.split('-').reverse().join('/')}) : Manon ${der.Manon.toFixed(2)} € · Louise ${der.Louise.toFixed(2)} € dépensés.`
+                    : "Aucune journée en cours. Démarre-en une quand vous partez faire les magasins !";
                 return;
             }
             document.getElementById('shop-avant').style.display = 'none';
             document.getElementById('shop-pendant').style.display = 'block';
 
-            const budget = currentShopping.budget ?? 75;
             let html = '';
-            let totalDepense = 0;
-            SHOP_JOUEUSES.forEach(j => {
-                const depense = totalShop(j.nom);
-                totalDepense += depense;
-                const reste = budget - depense;
-                const pct = Math.min(100, budget > 0 ? (depense / budget) * 100 : 0);
+            let resteTotal = 0;
+            SHOP_JOUEUSES.forEach(jo => {
+                const credit = creditShop(jo.nom);
+                const depense = totalShop(jo.nom);
+                const reste = soldeShop(jo.nom);
+                resteTotal += reste;
+                const pct = credit > 0 ? Math.min(100, (depense / credit) * 100) : (depense > 0 ? 100 : 0);
                 const couleurBarre = reste < 0 ? 'var(--red)' : (pct < 70 ? 'var(--primary)' : 'var(--orange)');
                 const texteReste = reste >= 0 ? 'Reste ' + reste.toFixed(2) + ' €' : 'Dépassé de ' + Math.abs(reste).toFixed(2) + ' €';
                 html += `<div class="shop-joueur">
-                    <div class="shop-nom" style="color:${j.couleur}">${j.emoji} ${j.nom}</div>
+                    <div class="shop-nom" style="color:${jo.couleur}">${jo.emoji} ${jo.nom}</div>
                     <div class="shop-reste" style="color:${reste < 0 ? 'var(--red)' : 'var(--text-main)'}">${texteReste}</div>
                     <div class="progress-container" style="margin:6px 0;"><div class="progress-bar" style="width:${pct}%; background:${couleurBarre};"></div></div>
-                    <div class="shop-detail">${depense.toFixed(2)} € dépensés sur ${budget.toFixed(2)} €</div>
+                    <div class="shop-detail">${depense.toFixed(2)} € dépensés<br>sur ${credit.toFixed(2)} € de crédit</div>
                 </div>`;
             });
             document.getElementById('shop-joueurs').innerHTML = html;
-            document.getElementById('shop-total').innerText = 'À deux : ' + totalDepense.toFixed(2) + ' € sur ' + (budget * 2).toFixed(2) + ' €';
+            document.getElementById('shop-total').innerText = 'À deux, il reste : ' + arrondi(resteTotal).toFixed(2) + ' €';
+
+            // Journal : dépenses, crédits et dons mélangés par ordre chronologique
+            const journal = [];
+            j.depenses.forEach((d, i) => journal.push({ type: 'depense', i, ts: d.ts || 0, d }));
+            j.ajouts.forEach((a, i) => journal.push({ type: 'ajout', i, ts: a.ts || 0, d: a }));
+            j.dons.forEach((d, i) => journal.push({ type: 'don', i, ts: d.ts || 0, d }));
+            journal.sort((a, b) => b.ts - a.ts);
 
             const liste = document.getElementById('shop-liste');
             liste.innerHTML = '';
-            if (currentShopping.depenses.length === 0) {
-                liste.innerHTML = "<div class='vide'>Aucune dépense pour l'instant.</div>";
+            if (journal.length === 0) {
+                liste.innerHTML = "<div class='vide'>Rien pour l'instant : ajoute du crédit pour commencer.</div>";
             } else {
-                currentShopping.depenses.map((d, i) => ({ ...d, i })).reverse().forEach(d => {
-                    const j = SHOP_JOUEUSES.find(x => x.nom === d.qui) || SHOP_JOUEUSES[0];
-                    const heure = d.ts ? new Date(d.ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+                journal.forEach(e => {
+                    const heure = e.ts ? new Date(e.ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+                    let titre, montantTxt, classe;
+                    if (e.type === 'depense') {
+                        titre = `${emojiDe(e.d.qui)} ${e.d.qui}${e.d.desc ? ' — ' + e.d.desc : ''}`;
+                        montantTxt = '- ' + e.d.montant.toFixed(2) + ' €'; classe = 'montant-moins';
+                    } else if (e.type === 'ajout') {
+                        const src = e.d.source === 'coffre' ? 'du coffre' : (e.d.source === 'depart' ? 'de départ' : 'de ton solde');
+                        titre = `➕ Crédit ${src} pour ${emojiDe(e.d.pour)} ${e.d.pour}`;
+                        montantTxt = '+ ' + e.d.montant.toFixed(2) + ' €'; classe = 'montant-plus';
+                    } else {
+                        titre = `🔁 ${emojiDe(e.d.de)} ${e.d.de} donne à ${emojiDe(e.d.vers)} ${e.d.vers}`;
+                        montantTxt = e.d.montant.toFixed(2) + ' €'; classe = '';
+                    }
                     const div = document.createElement('div');
                     div.className = 'hist-item';
-                    div.onclick = () => supprimerShopDepense(d.i);
-                    div.innerHTML = `<div><div class="hist-desc">${j.emoji} ${j.nom}${d.desc ? ' — ' + d.desc : ''}</div><div class="hist-date">${heure}</div></div>
-                                     <div class="hist-montant montant-moins">- ${d.montant.toFixed(2)} €</div>`;
+                    div.onclick = () => supprimerShopLigne(e.type, e.i);
+                    div.innerHTML = `<div><div class="hist-desc">${titre}</div><div class="hist-date">${heure}</div></div>
+                                     <div class="hist-montant ${classe}">${montantTxt}</div>`;
                     liste.appendChild(div);
                 });
             }
         }
 
         async function demarrerShopping() {
-            const TOTAL = 150;
-            if (currentSolde < TOTAL) {
-                alert("Solde insuffisant : il faut au moins 150 € d'argent de poche disponible pour démarrer. Ajoute d'abord le virement avec « ➕ Recevoir » si besoin.");
-                return;
-            }
-            currentSolde -= TOTAL;
-            const aujourdhuiIso = new Date().toISOString().split('T')[0];
-            empilerHistorique('depense', '🛍️ Journée shopping (virement 150 €)', TOTAL, aujourdhuiIso);
-            currentShopping = { budget: 75, total: TOTAL, termine: false, depenses: [] };
-            await pushToGitHub("Démarrage de la journée shopping (-150€)");
+            migrerShopping();
+            currentShopping.journee = { debut: Date.now(), ajouts: [], depenses: [], dons: [] };
+            await pushToGitHub("Démarrage d'une journée shopping");
         }
 
-        function choisirShopQui(nom) {
-            shopQui = nom;
-            SHOP_JOUEUSES.forEach(j => document.getElementById('shop-btn-' + j.nom).classList.toggle('actif', j.nom === nom));
+        // Sélecteurs Manon / Louise des fenêtres
+        const shopChoix = { dep: 'Manon', cre: 'Manon', don: 'Manon' };
+        function choisirShop(prefixe, nom) {
+            shopChoix[prefixe] = nom;
+            SHOP_JOUEUSES.forEach(jo => document.getElementById(prefixe + '-btn-' + jo.nom).classList.toggle('actif', jo.nom === nom));
+            if (prefixe === 'don') {
+                const autre = autreJoueuse(nom);
+                document.getElementById('shop-don-info').innerText =
+                    `${nom} donne à ${autre} · il reste ${soldeShop(nom).toFixed(2)} € à ${nom}.`;
+            }
         }
+        function fermerModalShop(id) { document.getElementById(id).style.display = 'none'; }
+
+        // Dépense
         function ouvrirShopDepense() {
             document.getElementById('shop-montant').value = '';
             document.getElementById('shop-desc').value = '';
-            choisirShopQui(shopQui);
+            choisirShop('dep', shopChoix.dep);
             document.getElementById('modal-shop').style.display = 'flex';
         }
-        function fermerShopDepense() { document.getElementById('modal-shop').style.display = 'none'; }
-
         async function enregistrerShopDepense() {
             const m = parseFloat(document.getElementById('shop-montant').value);
             const d = document.getElementById('shop-desc').value.trim();
             if (!m || m <= 0) { alert("Indique le montant !"); return; }
-            currentShopping.depenses.push({ qui: shopQui, montant: m, desc: d, ts: Date.now() });
-            fermerShopDepense();
-            await pushToGitHub(`Shopping: ${shopQui} (-${m}€)`);
+            const qui = shopChoix.dep;
+            currentShopping.journee.depenses.push({ qui, montant: m, desc: d, ts: Date.now() });
+            fermerModalShop('modal-shop');
+            await pushToGitHub(`Shopping: ${qui} (-${m}€)`);
         }
 
-        async function supprimerShopDepense(index) {
-            const d = currentShopping.depenses[index];
-            if (!d) return;
-            if (confirm(`Supprimer cette dépense de ${d.qui} (${d.montant.toFixed(2)} €) ?`)) {
-                currentShopping.depenses.splice(index, 1);
-                await pushToGitHub("Suppression d'une dépense shopping");
+        // Crédit (depuis le solde de Manon ou depuis le coffre)
+        function ouvrirShopCredit() {
+            document.getElementById('shop-credit-montant').value = '';
+            const sel = document.getElementById('shop-credit-source');
+            sel.innerHTML = `<option value="solde">Mon argent de poche (${currentSolde.toFixed(2)} €)</option>
+                             <option value="coffre">Le coffre shopping (${currentShopping.coffre.toFixed(2)} €)</option>`;
+            choisirShop('cre', shopChoix.cre);
+            document.getElementById('modal-shop-credit').style.display = 'flex';
+        }
+        async function enregistrerShopCredit() {
+            const m = parseFloat(document.getElementById('shop-credit-montant').value);
+            const source = document.getElementById('shop-credit-source').value;
+            const pour = shopChoix.cre;
+            if (!m || m <= 0) { alert("Indique le montant !"); return; }
+            if (source === 'solde') {
+                if (currentSolde < m) { alert("Solde insuffisant !"); return; }
+                currentSolde = arrondi(currentSolde - m);
+                empilerHistorique('depense', `🛍️ Crédit shopping (${pour})`, m, aujourdhui());
+            } else {
+                if (currentShopping.coffre < m) { alert("Pas assez dans le coffre !"); return; }
+                currentShopping.coffre = arrondi(currentShopping.coffre - m);
             }
+            currentShopping.journee.ajouts.push({ pour, montant: m, source, ts: Date.now() });
+            fermerModalShop('modal-shop-credit');
+            await pushToGitHub(`Crédit shopping: ${pour} (+${m}€)`);
         }
 
+        // Don de l'une à l'autre
+        function ouvrirShopDon() {
+            document.getElementById('shop-don-montant').value = '';
+            choisirShop('don', shopChoix.don);
+            document.getElementById('modal-shop-don').style.display = 'flex';
+        }
+        async function enregistrerShopDon() {
+            const m = parseFloat(document.getElementById('shop-don-montant').value);
+            const de = shopChoix.don;
+            const vers = autreJoueuse(de);
+            if (!m || m <= 0) { alert("Indique le montant !"); return; }
+            if (m > soldeShop(de) + 0.001) { alert(`${de} n'a que ${soldeShop(de).toFixed(2)} € !`); return; }
+            currentShopping.journee.dons.push({ de, vers, montant: m, ts: Date.now() });
+            fermerModalShop('modal-shop-don');
+            await pushToGitHub(`Don shopping: ${de} → ${vers} (${m}€)`);
+        }
+
+        // Suppression d'une ligne du journal (avec remboursement si besoin)
+        async function supprimerShopLigne(type, index) {
+            const j = currentShopping.journee;
+            if (type === 'depense') {
+                const d = j.depenses[index];
+                if (!d || !confirm(`Supprimer cette dépense de ${d.qui} (${d.montant.toFixed(2)} €) ?`)) return;
+                j.depenses.splice(index, 1);
+            } else if (type === 'don') {
+                const d = j.dons[index];
+                if (!d || !confirm(`Annuler ce don de ${d.de} à ${d.vers} (${d.montant.toFixed(2)} €) ?`)) return;
+                j.dons.splice(index, 1);
+            } else {
+                const a = j.ajouts[index];
+                if (!a) return;
+                if (a.source === 'depart') { alert("Le crédit de départ ne peut pas être supprimé."); return; }
+                if (!confirm(`Annuler ce crédit de ${a.montant.toFixed(2)} € pour ${a.pour} ? L'argent retournera ${a.source === 'coffre' ? 'dans le coffre' : 'dans ton solde'}.`)) return;
+                if (a.source === 'coffre') {
+                    currentShopping.coffre = arrondi(currentShopping.coffre + a.montant);
+                } else {
+                    currentSolde = arrondi(currentSolde + a.montant);
+                    empilerHistorique('gain', `↩ Annulation crédit shopping (${a.pour})`, a.montant, aujourdhui());
+                }
+                j.ajouts.splice(index, 1);
+            }
+            await pushToGitHub("Modification de la journée shopping");
+        }
+
+        // Fin de journée : le reste va dans le coffre, la mini-appli reste pour la prochaine fois
         async function terminerShopping() {
-            const resume = SHOP_JOUEUSES.map(j => `${j.nom} : ${totalShop(j.nom).toFixed(2)} € dépensés`).join('\n');
-            if (!confirm(`🏁 Terminer la journée shopping ?\n\n${resume}\n\nCette carte disparaîtra de l'appli.`)) return;
-
-            const total = currentShopping.total ?? 150;
-            const reste = Math.round((total - SHOP_JOUEUSES.reduce((t, j) => t + totalShop(j.nom), 0)) * 100) / 100;
-            if (reste > 0 && confirm(`Il reste ${reste.toFixed(2)} € sur les 150 €.\n\nLes remettre dans ton solde d'argent de poche ?`)) {
-                currentSolde += reste;
-                const aujourdhuiIso = new Date().toISOString().split('T')[0];
-                empilerHistorique('gain', '↩ Reste journée shopping', reste, aujourdhuiIso);
-            }
-            currentShopping.termine = true;
-            await pushToGitHub("Fin de la journée shopping");
+            const lignes = SHOP_JOUEUSES.map(jo => `${jo.nom} : ${totalShop(jo.nom).toFixed(2)} € dépensés, reste ${soldeShop(jo.nom).toFixed(2)} €`);
+            const reste = Math.max(0, arrondi(SHOP_JOUEUSES.reduce((t, jo) => t + soldeShop(jo.nom), 0)));
+            if (!confirm(`🏁 Terminer la journée shopping ?\n\n${lignes.join('\n')}\n\n${reste.toFixed(2)} € iront dans le coffre shopping pour la prochaine fois.`)) return;
+            currentShopping.coffre = arrondi(currentShopping.coffre + reste);
+            currentShopping.archives = currentShopping.archives || [];
+            currentShopping.archives.push({ date: aujourdhui(), Manon: totalShop('Manon'), Louise: totalShop('Louise'), reste });
+            if (currentShopping.archives.length > 20) currentShopping.archives.shift();
+            currentShopping.journee = null;
+            await pushToGitHub("Fin de la journée shopping (reste dans le coffre)");
         }
 
         // --- GESTION MODIFICATION / SUPPRESSION HISTORIQUE ---
