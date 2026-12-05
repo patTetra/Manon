@@ -1,5 +1,5 @@
 {
-  "solde": 32.69999999999999,
+  "solde": 0.7,
   "tirelire": 50,
   "objectifActuel": 35,
   "objectifCible": 300,
@@ -238,6 +238,12 @@
       "type": "gain",
       "desc": "↩ Retrait Tirelire",
       "montant": 32
+    },
+    {
+      "date": "2026-12-05",
+      "type": "depense",
+      "desc": "🛍️ Crédit shopping (Manon)",
+      "montant": 32
     }
   ],
   "lastAllowanceDate": {
@@ -245,82 +251,105 @@
     "month": 11
   },
   "shopping": {
-    "budget": 75,
-    "total": 150,
-    "termine": false,
-    "depenses": [
-      {
-        "qui": "Manon",
-        "montant": 5.95,
-        "desc": "Gloss",
-        "ts": 1796466997602
-      },
-      {
-        "qui": "Louise",
-        "montant": 5.95,
-        "desc": "Mini parfum",
-        "ts": 1796467033550
-      },
-      {
-        "qui": "Louise",
-        "montant": 4.9,
-        "desc": "Crème",
-        "ts": 1796469362288
-      },
-      {
-        "qui": "Manon",
-        "montant": 4.9,
-        "desc": "Crème",
-        "ts": 1796469377873
-      },
-      {
-        "qui": "Manon",
-        "montant": 40,
-        "desc": "Sac trop beau",
-        "ts": 1796472272157
-      },
-      {
-        "qui": "Louise",
-        "montant": 5.2,
-        "desc": "BK",
-        "ts": 1796472408776
-      },
-      {
-        "qui": "Manon",
-        "montant": 5.2,
-        "desc": "BK",
-        "ts": 1796472424294
-      },
-      {
-        "qui": "Manon",
-        "montant": 10,
-        "desc": "Chaussettes",
-        "ts": 1796473706068
-      },
-      {
-        "qui": "Louise",
-        "montant": 10,
-        "desc": "Pochette velours",
-        "ts": 1796473731079
-      },
-      {
-        "qui": "Louise",
-        "montant": 15,
-        "desc": "Porte-clés, assorti",
-        "ts": 1796474337258
-      },
-      {
-        "qui": "Louise",
-        "montant": 10,
-        "desc": "Photos",
-        "ts": 1796475798627
-      },
-      {
-        "qui": "Louise",
-        "montant": 0.99,
-        "desc": "Chewing-gum",
-        "ts": 1796477405581
-      }
-    ]
+    "coffre": 0,
+    "journee": {
+      "debut": 1796478954539,
+      "ajouts": [
+        {
+          "pour": "Manon",
+          "montant": 75,
+          "source": "depart",
+          "ts": 0
+        },
+        {
+          "pour": "Louise",
+          "montant": 75,
+          "source": "depart",
+          "ts": 0
+        },
+        {
+          "pour": "Manon",
+          "montant": 32,
+          "source": "solde",
+          "ts": 1796478967562
+        }
+      ],
+      "depenses": [
+        {
+          "qui": "Manon",
+          "montant": 5.95,
+          "desc": "Gloss",
+          "ts": 1796466997602
+        },
+        {
+          "qui": "Louise",
+          "montant": 5.95,
+          "desc": "Mini parfum",
+          "ts": 1796467033550
+        },
+        {
+          "qui": "Louise",
+          "montant": 4.9,
+          "desc": "Crème",
+          "ts": 1796469362288
+        },
+        {
+          "qui": "Manon",
+          "montant": 4.9,
+          "desc": "Crème",
+          "ts": 1796469377873
+        },
+        {
+          "qui": "Manon",
+          "montant": 40,
+          "desc": "Sac trop beau",
+          "ts": 1796472272157
+        },
+        {
+          "qui": "Louise",
+          "montant": 5.2,
+          "desc": "BK",
+          "ts": 1796472408776
+        },
+        {
+          "qui": "Manon",
+          "montant": 5.2,
+          "desc": "BK",
+          "ts": 1796472424294
+        },
+        {
+          "qui": "Manon",
+          "montant": 10,
+          "desc": "Chaussettes",
+          "ts": 1796473706068
+        },
+        {
+          "qui": "Louise",
+          "montant": 10,
+          "desc": "Pochette velours",
+          "ts": 1796473731079
+        },
+        {
+          "qui": "Louise",
+          "montant": 15,
+          "desc": "Porte-clés, assorti",
+          "ts": 1796474337258
+        },
+        {
+          "qui": "Louise",
+          "montant": 10,
+          "desc": "Photos",
+          "ts": 1796475798627
+        },
+        {
+          "qui": "Louise",
+          "montant": 0.99,
+          "desc": "Chewing-gum",
+          "ts": 1796477405581
+        }
+      ],
+      "dons": []
+    },
+    "archives": []
   }
 }
