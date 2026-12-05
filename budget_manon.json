@@ -1,6 +1,6 @@
 {
-  "solde": 0.6999999999999886,
-  "tirelire": 82,
+  "solde": 32.69999999999999,
+  "tirelire": 50,
   "objectifActuel": 35,
   "objectifCible": 300,
   "nomObjectif": "Tablette",
@@ -232,6 +232,12 @@
       "type": "depense",
       "desc": "🛍️ Journée shopping (virement 150 €)",
       "montant": 150
+    },
+    {
+      "date": "2026-12-05",
+      "type": "gain",
+      "desc": "↩ Retrait Tirelire",
+      "montant": 32
     }
   ],
   "lastAllowanceDate": {
