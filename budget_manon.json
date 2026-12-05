@@ -242,6 +242,13 @@
     "budget": 75,
     "total": 150,
     "termine": false,
-    "depenses": []
+    "depenses": [
+      {
+        "qui": "Manon",
+        "montant": 5.95,
+        "desc": "Gloss",
+        "ts": 1796466997602
+      }
+    ]
   }
 }
