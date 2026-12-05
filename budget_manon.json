@@ -290,6 +290,12 @@
         "montant": 20,
         "desc": "Retrait",
         "ts": 1796473358661
+      },
+      {
+        "qui": "Manon",
+        "montant": 10,
+        "desc": "Chaussettes",
+        "ts": 1796473706068
       }
     ]
   }
