@@ -346,6 +346,12 @@
           "montant": 0.99,
           "desc": "Chewing-gum",
           "ts": 1796477405581
+        },
+        {
+          "qui": "Manon",
+          "montant": 32,
+          "desc": "Nocibé",
+          "ts": 1796478980397
         }
       ],
       "dons": []
