@@ -266,6 +266,12 @@
         "montant": 4.9,
         "desc": "Crème",
         "ts": 1796469377873
+      },
+      {
+        "qui": "Manon",
+        "montant": 40,
+        "desc": "Sac trop beau",
+        "ts": 1796472272157
       }
     ]
   }
