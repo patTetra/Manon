@@ -1,6 +1,6 @@
 {
-  "solde": 0.7,
-  "tirelire": 50,
+  "solde": 12,
+  "tirelire": 38.7,
   "objectifActuel": 35,
   "objectifCible": 300,
   "nomObjectif": "Tablette",
@@ -244,6 +244,12 @@
       "type": "depense",
       "desc": "🛍️ Crédit shopping (Manon)",
       "montant": 32
+    },
+    {
+      "date": "2026-12-07",
+      "type": "gain",
+      "desc": "↩ Retrait Tirelire",
+      "montant": 11.3
     }
   ],
   "lastAllowanceDate": {
