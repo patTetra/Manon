@@ -1,5 +1,5 @@
 {
-  "solde": 21,
+  "solde": 0.5,
   "tirelire": 29.700000000000003,
   "objectifActuel": 35,
   "objectifCible": 300,
@@ -256,6 +256,12 @@
       "type": "gain",
       "desc": "↩ Retrait Tirelire",
       "montant": 9
+    },
+    {
+      "date": "2026-12-07",
+      "type": "depense",
+      "desc": "2. Livres pour les cours et un cahier de lecture.",
+      "montant": 20.5
     }
   ],
   "lastAllowanceDate": {
