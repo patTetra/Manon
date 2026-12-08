@@ -67,8 +67,8 @@ header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#fff
 #modal p{margin:0 0 16px;font-weight:700;font-size:17px}
 #modal .row{display:flex;gap:10px;justify-content:center}
 #mOk{background:var(--acc);color:#fff;border-color:var(--acc)}
-#bilan{position:fixed;inset:0;background:rgba(30,26,40,.45);display:none;align-items:center;justify-content:center;z-index:50}
-#bilan .box{background:#fff;border-radius:20px;padding:20px;width:92vw;max-width:460px;max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.3);touch-action:pan-y}
+#bilan,#maisons{position:fixed;inset:0;background:rgba(30,26,40,.45);display:none;align-items:center;justify-content:center;z-index:50}
+#bilan .box,#maisons .box{background:#fff;border-radius:20px;padding:20px;width:92vw;max-width:460px;max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.3);touch-action:pan-y}
 #bilan h3{margin:0 0 4px;font-size:20px}
 #bilan .sc{font-weight:800;color:var(--acc2);margin-bottom:8px}
 .br{display:flex;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
@@ -76,7 +76,14 @@ header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#fff
 .br .tx{flex:1;font-weight:700;font-size:15px}
 .br .tx small{display:block;font-weight:600;color:var(--mut);font-size:12px}
 .br .ok{font-size:22px}
-#bilan .row{display:flex;justify-content:flex-end;margin-top:14px}
+#bilan .row,#maisons .row{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:14px}
+#maisons h3{margin:0 0 10px;font-size:20px}
+#maisons .nm{width:100%;height:46px;border:2px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;font-weight:700;font-size:16px;user-select:text;-webkit-user-select:text}
+#maisons .lbl2{font-size:12px;font-weight:800;color:var(--mut);margin:14px 0 4px}
+.hr{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.hr .tx{flex:1;font-weight:700;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.hr .tx small{display:block;font-weight:600;color:var(--mut);font-size:12px}
+.hr .btn{min-height:40px}
 </style>
 <script src="three.min.js"></script>
 <script>if(typeof THREE==="undefined"){document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');}</script>
@@ -95,7 +102,8 @@ header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#fff
       <button class="btn" id="bRedo" title="Rétablir">↪️</button>
       <button class="btn" id="bBilan">🌍 Bilan</button>
       <button class="btn" id="bSample">✨ Exemple</button>
-      <button class="btn" id="bNew">🗑️ Nouveau</button>
+      <button class="btn" id="bMaisons">📁 Mes maisons</button>
+      <button class="btn" id="bNew">➕ Nouvelle</button>
     </div>
   </header>
   <div id="main" class="v-plan">
@@ -136,6 +144,15 @@ header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#fff
   </div>
 </div>
 <div id="toast"></div>
+<div id="maisons"><div class="box"><h3>📁 Mes maisons</h3>
+  <div class="lbl2">Maison en cours : son nom</div>
+  <input class="nm" id="hName" maxlength="40" placeholder="Ex. : Éco-villa des dunes" autocomplete="off">
+  <div class="row"><button class="btn" id="hSave">💾 Enregistrer</button><button class="btn" id="hExport">⬇️ Fichier</button><button class="btn" id="hImport">⬆️ Ouvrir un fichier</button></div>
+  <div class="lbl2">Mes maisons enregistrées</div>
+  <div id="hList"></div>
+  <div class="row"><button class="btn" id="hClose">Fermer</button></div>
+  <input type="file" id="hFile" accept=".json,application/json" style="display:none">
+</div></div>
 <div id="bilan"><div class="box"><h3>🌍 Bilan de ma maison du futur</h3><div class="sc" id="bilanScore"></div><div id="bilanList"></div><div class="row"><button class="btn" id="bClose">Fermer</button></div></div></div>
 <div id="modal"><div class="box"><p id="mMsg"></p><div class="row"><button class="btn" id="mNo">Annuler</button><button class="btn" id="mOk">OK</button></div></div></div>
 
@@ -196,7 +213,7 @@ const WALL_COLORS=['#f3ede2','#f7d6c4','#cfe6f5','#d9ecc8','#f8e08e','#e4c9ee'];
 const ROOF_COLORS=['#c8553d','#5d6d7e','#7a4a2b','#2f6f5e','#3b4a8c','#d9a441'];
 
 /* ---------- État ---------- */
-function emptyState(){return{walls:[],rooms:[],openings:[],objects:[],nid:1,nl:1,roof:'none',wallColor:WALL_COLORS[0],roofColor:ROOF_COLORS[0]};}
+function emptyState(){return{walls:[],rooms:[],openings:[],objects:[],nid:1,nl:1,name:'',libId:'',roof:'none',wallColor:WALL_COLORS[0],roofColor:ROOF_COLORS[0]};}
 let S=emptyState();
 let cur=0,viewLvl=null;
 const lv=o=>o.lvl|0;
@@ -214,7 +231,8 @@ function edit(fn){
   if(before===after)return false;
   hist.push(before);if(hist.length>80)hist.shift();redoS.length=0;changed();return true;
 }
-function changed(){cur=Math.min(cur,(S.nl||1)-1);save();draw();updateSub();updateLvls();updateHdr();schedule3D();}
+function updateBrand(){$('.brand').textContent='🏡 '+(S.name||'Ma maison du futur');}
+function changed(){updateBrand();cur=Math.min(cur,(S.nl||1)-1);save();draw();updateSub();updateLvls();updateHdr();schedule3D();}
 function undo(){if(!hist.length)return;redoS.push(JSON.stringify(S));S=JSON.parse(hist.pop());sel=null;chain=null;changed();}
 function redo(){if(!redoS.length)return;hist.push(JSON.stringify(S));S=JSON.parse(redoS.pop());sel=null;chain=null;changed();}
 function isEmpty(){return !S.walls.length&&!S.rooms.length&&!S.objects.length;}
@@ -704,16 +722,80 @@ function updateSub(){
   });
 })();
 $('#bUndo').onclick=undo;$('#bRedo').onclick=redo;
-$('#bNew').onclick=()=>{
-  if(isEmpty()){toast('Le plan est déjà vide');return;}
-  ask('Effacer tout le plan et recommencer ?','Oui, nouveau plan',()=>{
-    edit(()=>{const keep={roof:S.roof,wallColor:S.wallColor,roofColor:S.roofColor,nid:S.nid};S=Object.assign(emptyState(),keep);});
-    fitPlan();
+/* ---------- Mes maisons ---------- */
+const LIB='archi-maisons-v1';
+function libGet(){try{const a=JSON.parse(localStorage.getItem(LIB)||'[]');return Array.isArray(a)?a:[];}catch(e){return[];}}
+function libSet(a){try{localStorage.setItem(LIB,JSON.stringify(a));return true;}catch(e){toast('La mémoire de la tablette est pleine');return false;}}
+function saveToLib(){
+  if(isEmpty())return false;
+  if(!S.libId)S.libId='h'+Date.now().toString(36)+Math.floor(Math.random()*1000);
+  const a=libGet().filter(r=>r.id!==S.libId);
+  a.unshift({id:S.libId,name:S.name||'Maison sans nom',date:Date.now(),data:JSON.stringify(S)});
+  save();return libSet(a);
+}
+function openHouse(obj){
+  S=Object.assign(emptyState(),obj);hist.length=0;redoS.length=0;cur=0;sel=null;chain=null;viewLvl=null;
+  fitPlan();changed();fit3D();
+}
+function newHouse(){
+  const had=saveToLib();
+  S=emptyState();hist.length=0;redoS.length=0;cur=0;sel=null;chain=null;viewLvl=null;
+  fitPlan();changed();fit3D();
+  toast(had?'Ta maison est rangée dans « Mes maisons »':'Nouvelle maison');
+}
+function renderHouses(){
+  $('#hName').value=S.name||'';
+  const box=$('#hList');box.innerHTML='';
+  const a=libGet();
+  if(!a.length){const p=document.createElement('div');p.style.cssText='color:var(--mut);font-weight:600;padding:8px 0';p.textContent='Rien pour l’instant. Appuie sur « Enregistrer » pour ranger ta maison ici.';box.appendChild(p);return;}
+  a.forEach(r=>{
+    const d=document.createElement('div');d.className='hr';
+    const tx=document.createElement('div');tx.className='tx';
+    tx.textContent=r.name+(r.id===S.libId?' (en cours)':'');
+    const sm=document.createElement('small');sm.textContent=new Date(r.date).toLocaleDateString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});tx.appendChild(sm);
+    const bo=document.createElement('button');bo.className='btn';bo.textContent='Ouvrir';
+    bo.onclick=()=>{try{const o=JSON.parse(r.data);if(r.id!==S.libId)saveToLib();openHouse(o);$('#maisons').style.display='none';toast('« '+r.name+' » ouverte');}catch(e){toast('Cette maison est abîmée');}};
+    const bd=document.createElement('button');bd.className='btn';bd.textContent='🗑️';
+    bd.onclick=()=>ask('Supprimer « '+r.name+' » pour toujours ?','Oui, supprimer',()=>{libSet(libGet().filter(x=>x.id!==r.id));if(r.id===S.libId){S.libId='';save();}renderHouses();});
+    d.appendChild(tx);d.appendChild(bo);d.appendChild(bd);box.appendChild(d);
   });
+}
+$('#bMaisons').onclick=()=>{renderHouses();$('#maisons').style.display='flex';};
+$('#hClose').onclick=()=>{$('#maisons').style.display='none';};
+$('#maisons').addEventListener('pointerdown',e=>{if(e.target.id==='maisons')$('#maisons').style.display='none';});
+$('#hName').addEventListener('input',e=>{S.name=e.target.value.trim().slice(0,40);save();updateBrand();});
+$('#hSave').onclick=()=>{
+  if(isEmpty()){toast('Dessine d’abord quelque chose 🙂');return;}
+  if(!S.name){S.name='Maison du '+new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long'});}
+  if(saveToLib()){toast('Maison enregistrée ✅');updateBrand();renderHouses();}
 };
+$('#hExport').onclick=()=>{
+  if(isEmpty()){toast('Rien à exporter pour l’instant');return;}
+  try{
+    const nm=(S.name||'maison').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'maison';
+    const blob=new Blob([JSON.stringify(S)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='maison-'+nm+'.json';document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);toast('Fichier créé');
+  }catch(e){toast('Impossible de créer le fichier');}
+};
+$('#hImport').onclick=()=>$('#hFile').click();
+$('#hFile').onchange=e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      const o=JSON.parse(rd.result);
+      if(!o||!Array.isArray(o.walls)||!Array.isArray(o.rooms))throw new Error('format');
+      saveToLib();o.libId='';if(!o.name)o.name=f.name.replace(/\.json$/i,'').replace(/^maison-/,'');
+      openHouse(o);saveToLib();$('#maisons').style.display='none';toast('Maison ouverte');
+    }catch(err){toast('Ce fichier n’est pas une maison');}
+  };
+  rd.readAsText(f);
+};
+$('#bNew').onclick=newHouse;
 $('#bSample').onclick=()=>{
-  if(isEmpty())loadSample();
-  else ask('Remplacer ton plan par la maison d’exemple ?','Oui, l’exemple',loadSample);
+  const had=saveToLib();loadSample();
+  if(had)toast('Ta maison précédente est dans « Mes maisons »');
 };
 function showBilan(){
   const c=k=>S.objects.filter(o=>o.kind===k).length,any=(...ks)=>ks.some(k=>c(k)>0);
@@ -1105,7 +1187,7 @@ new ResizeObserver(()=>resizePlan()).observe($('#planWrap'));
 new ResizeObserver(()=>{resize3D();}).observe($('#three'));
 const saved=loadSaved();
 if(saved)S=saved;else buildSample();
-setTool('room');updateHdr();updateLvls();resizePlan();
+setTool('room');updateHdr();updateLvls();updateBrand();resizePlan();
 })();
 </script>
 </body>
