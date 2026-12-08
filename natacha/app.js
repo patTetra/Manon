@@ -57,25 +57,29 @@
   let uid = 0;
   function natachaSVG(mood) {
     const id = 'nc' + (++uid);
+    const brows = mood === 'think'
+      ? '<path d="M45 43 Q51 40 56 43 M64 40 Q70 36 76 40" fill="none" stroke="#3B2A2A" stroke-width="2.2" stroke-linecap="round"/>'
+      : '<path d="M45 43 Q51 40 56 43 M64 43 Q69 40 75 43" fill="none" stroke="#3B2A2A" stroke-width="2.2" stroke-linecap="round"/>';
     const mouth = mood === 'wow'
       ? '<path d="M51 61 Q60 76 69 61 Z" fill="#B5473A"/>'
       : mood === 'think'
-        ? '<path d="M54 65 Q60 66 67 63" fill="none" stroke="#B5473A" stroke-width="2.6" stroke-linecap="round"/><path d="M62 37 Q70 32 78 37" fill="none" stroke="#4A2C20" stroke-width="2.6" stroke-linecap="round"/>'
+        ? '<path d="M54 65 Q60 66 67 63" fill="none" stroke="#B5473A" stroke-width="2.6" stroke-linecap="round"/>'
         : '<path d="M51 62 Q60 70 69 62" fill="none" stroke="#B5473A" stroke-width="2.6" stroke-linecap="round"/>';
     return '<svg viewBox="0 0 120 120" role="img" aria-label="' + esc(C.prof) + '">' +
       '<defs><clipPath id="' + id + '"><circle cx="60" cy="60" r="58"/></clipPath></defs>' +
       '<circle cx="60" cy="60" r="58" fill="#CFE8F5"/>' +
       '<g clip-path="url(#' + id + ')">' +
-      '<path d="M18 120 C20 88 38 80 60 80 C82 80 100 88 102 120Z" fill="#2F6F8F"/>' +
-      '<path d="M48 80 L60 96 L72 80 Z" fill="#FFF8EC"/>' +
-      '<rect x="53" y="66" width="14" height="16" rx="6" fill="#E8B48F"/>' +
-      '<circle cx="60" cy="48" r="24" fill="#F2C4A0"/>' +
-      '<path d="M34 46 C32 24 48 16 62 17 C80 17 90 30 86 48 C82 38 74 32 62 32 C48 32 38 38 34 46Z" fill="#4A2C20"/>' +
-      '<circle cx="60" cy="14" r="10" fill="#4A2C20"/>' +
-      '<g fill="none" stroke="#1F2A44" stroke-width="2.2"><circle cx="50" cy="50" r="8"/><circle cx="70" cy="50" r="8"/><path d="M58 50 H62"/></g>' +
-      '<circle cx="50" cy="50" r="2.6" fill="#1F2A44"/><circle cx="70" cy="50" r="2.6" fill="#1F2A44"/>' +
-      mouth +
-      '<circle cx="42" cy="60" r="4" fill="#F29C8A" opacity=".5"/><circle cx="78" cy="60" r="4" fill="#F29C8A" opacity=".5"/>' +
+      '<path d="M76 28 C104 20 110 56 94 74 C96 54 88 44 78 38Z" fill="#3B2A2A"/>' +
+      '<path d="M18 120 C20 90 38 82 60 82 C82 82 100 90 102 120Z" fill="#2F6F8F"/>' +
+      '<path d="M50 82 L60 95 L70 82Z" fill="#FFF8EC"/><path d="M60 95 V120" stroke="#FFF8EC" stroke-width="2.5"/>' +
+      '<rect x="54" y="68" width="12" height="16" rx="5" fill="#E8B48F"/>' +
+      '<ellipse cx="60" cy="50" rx="21" ry="23" fill="#F2C4A0"/>' +
+      '<path d="M37 50 C32 26 48 17 62 17 C78 17 87 29 83 46 C80 38 74 31 63 29 C50 29 42 36 37 50Z" fill="#3B2A2A"/>' +
+      '<circle cx="80" cy="31" r="4" fill="#FFC857"/>' +
+      '<ellipse cx="51" cy="51" rx="3.2" ry="3.9" fill="#1F2A44"/><ellipse cx="69" cy="51" rx="3.2" ry="3.9" fill="#1F2A44"/>' +
+      '<circle cx="52.2" cy="49.6" r="1.2" fill="#fff"/><circle cx="70.2" cy="49.6" r="1.2" fill="#fff"/>' +
+      brows + mouth +
+      '<circle cx="43" cy="60" r="4" fill="#F29C8A" opacity=".5"/><circle cx="77" cy="60" r="4" fill="#F29C8A" opacity=".5"/>' +
       '</g></svg>';
   }
 
