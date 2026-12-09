@@ -148,24 +148,50 @@
   }
   if (synth && synth.addEventListener) { try { synth.addEventListener('voiceschanged', () => synth.getVoices()); } catch (e) { /* ignore */ } }
 
+  let recSoon = null;
+  function stopListening() { try { if (rec) rec.stop(); } catch (e) { /* ignore */ } if (recSoon) recSoon(); }
   function listen(cb) {
     if (!SR) { cb({ error: 'unsupported' }); return; }
+    const wasSpeaking = synth && (synth.speaking || synth.pending);
     if (synth) { try { synth.cancel(); } catch (e) { /* ignore */ } }
-    try { if (rec) rec.abort(); } catch (e) { /* ignore */ }
-    let got = false;
-    const done = r => { if (!got) { got = true; cb(r); } };
-    try {
-      rec = new SR();
-      rec.lang = VOIX.lang; rec.interimResults = false; rec.maxAlternatives = 5; rec.continuous = false;
-      rec.onresult = e => {
-        const alts = [];
-        for (let k = 0; k < e.results.length; k++) for (let j = 0; j < e.results[k].length; j++) alts.push(e.results[k][j].transcript);
-        done({ heard: alts });
-      };
-      rec.onerror = e => done({ error: e.error || 'error' });
-      rec.onend = () => done({ error: 'no-speech' });
-      rec.start();
-    } catch (e) { done({ error: 'error' }); }
+    try { if (rec) { rec.onend = null; rec.onerror = null; rec.onresult = null; rec.abort(); } } catch (e) { /* ignore */ }
+    let got = false, last = null, started = false, tStart = null, tQuiet = null, tHard = null, tEnd = null;
+    const clear = () => { clearTimeout(tStart); clearTimeout(tQuiet); clearTimeout(tHard); clearTimeout(tEnd); };
+    const done = r => { if (!got) { got = true; clear(); cb(r); } };
+    const finish = () => done(last ? { heard: last } : { error: 'no-speech' });
+    // si le navigateur n'envoie jamais « fin », on valide quand même 1,5 s après l'arrêt
+    recSoon = () => { clearTimeout(tEnd); tEnd = setTimeout(finish, 1500); };
+    const go = () => {
+      if (got) return;
+      try {
+        const r = new SR(); rec = r;
+        r.lang = VOIX.lang; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false;
+        r.onstart = () => { started = true; };
+        r.onaudiostart = () => { started = true; };
+        r.onresult = e => {
+          started = true;
+          const res = e.results[e.results.length - 1], alts = [];
+          for (let j = 0; j < res.length; j++) alts.push(res[j].transcript);
+          if (alts.length) last = alts;
+          if (res.isFinal) { done({ heard: alts }); return; }
+          // la voix s'arrête : on laisse 2 s puis on valide ce qui a été entendu
+          clearTimeout(tQuiet); tQuiet = setTimeout(stopListening, 2000);
+        };
+        r.onerror = e => {
+          const c = e.error || 'error';
+          if (c === 'aborted' && last) { finish(); return; }
+          done({ error: c });
+        };
+        r.onend = () => finish();
+        // le micro ne démarre pas du tout : on le dit au bout de 5 s
+        tStart = setTimeout(() => { if (!started) { try { r.abort(); } catch (e) { /* ignore */ } done({ error: 'not-started' }); } }, 5000);
+        // sécurité : au bout de 10 s on arrête et on valide ce qui a été entendu
+        tHard = setTimeout(stopListening, 10000);
+        r.start();
+      } catch (e) { done({ error: 'error' }); }
+    };
+    // Safari a besoin d'un court instant après une voix de synthèse
+    if (wasSpeaking) setTimeout(go, 350); else go();
   }
 
   const NUMW = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
@@ -199,11 +225,12 @@
     if (code === 'not-allowed') return 'Le micro est bloqué : autorise-le dans les réglages du navigateur.';
     if (code === 'service-not-allowed') return 'Sur iPad : active la dictée dans Réglages > Général > Clavier.';
     if (code === 'no-speech') return 'Je n\'ai rien entendu. Réessaie un peu plus fort !';
+    if (code === 'not-started') return 'Le micro ne démarre pas. Vérifie qu\'il est autorisé (et la dictée dans Réglages > Général > Clavier), ou dis la phrase sans le micro.';
     return 'Je n\'ai pas pu t\'entendre. Réessaie !';
   }
   function spMsg(st) {
     if (!st || !st.st) return '';
-    if (st.st === 'listening') return 'Je t\'écoute…';
+    if (st.st === 'listening') return 'Je t\'écoute… parle, puis touche le micro pour valider.';
     if (st.st === 'ok') return '<b>Bien dit !</b> J\'ai entendu : « ' + esc(st.heard) + ' »';
     if (st.st === 'ko') return 'J\'ai entendu : « ' + esc(st.heard) + ' ». Écoute encore et réessaie !';
     return esc(st.msg || '');
@@ -520,7 +547,7 @@
           const st = SP[c.id + i];
           return '<div class="rp"><div class="rp-t"><span class="en-big">' + esc(r.en) + '</span><small>' + esc(r.fr) + '</small></div>' +
             '<div class="rp-b"><button type="button" class="ico" data-act="speak" data-s="' + esc(r.en) + '" aria-label="Écouter">' + UI.play + '</button>' +
-            (SR ? '<button type="button" class="ico mic' + (st && st.st === 'listening' ? ' on' : '') + '" data-act="mic" data-i="' + i + '"' + (st && st.st === 'listening' ? ' disabled' : '') + ' aria-label="Parler">' + UI.mic + '</button>' : '') + '</div>' +
+            (SR ? '<button type="button" class="ico mic' + (st && st.st === 'listening' ? ' on' : '') + '" data-act="mic" data-i="' + i + '" aria-label="Parler">' + UI.mic + '</button>' : '') + '</div>' +
             '<p class="rp-s' + (st && st.st === 'ok' ? ' good' : '') + '">' + spMsg(st) + '</p></div>';
         }).join('') + '</div>';
     } else {
@@ -611,9 +638,9 @@
       const sp = cur.sp || {}, busy = sp.st === 'listening';
       return '<div class="speakcard"><div class="en-big">' + esc(q.say) + '</div>' + (q.fr ? '<small>' + esc(q.fr) + '</small>' : '') +
         '<div class="rp-b"><button type="button" class="ico" data-act="speak" data-s="' + esc(q.say) + '" aria-label="Écouter">' + UI.play + '</button>' +
-        (SR ? '<button type="button" class="ico mic' + (busy ? ' on' : '') + '" data-act="qmic"' + (cur.done || busy ? ' disabled' : '') + ' aria-label="Parler">' + UI.mic + '</button>' : '') + '</div>' +
+        (SR ? '<button type="button" class="ico mic' + (busy ? ' on' : '') + '" data-act="qmic"' + (cur.done ? ' disabled' : '') + ' aria-label="Parler">' + UI.mic + '</button>' : '') + '</div>' +
         '<p class="rp-s">' + (cur.done ? '' : (SR ? spMsg(sp) : errMsg('unsupported'))) + '</p>' +
-        (cur.done ? '' : (!SR ? '<button class="btn main" data-act="selfok">Je l\'ai dit à voix haute</button> ' : '') + (!SR || cur.tries >= 1 ? '<button class="link" data-act="skip">Je passe cette question</button>' : '')) + '</div>';
+        (cur.done ? '' : ((!SR || (sp && sp.st === 'err')) ? '<button class="btn main" data-act="selfok">Je l\'ai dit à voix haute</button> ' : '') + (!SR || cur.tries >= 1 || (sp && sp.st === 'err') ? '<button class="link" data-act="skip">Je passe cette question</button>' : '')) + '</div>';
     }
     if (q.t === 'assoc') {
       const left = q.p.map((p, i) => {
@@ -800,6 +827,7 @@
       if (act === 'mic') {
         const fc = findChap(F.id), r = fc && fc.c.repete && fc.c.repete[i], key = F.id + i;
         if (!r) return;
+        if (SP[key] && SP[key].st === 'listening') { stopListening(); return; }
         SP[key] = { st: 'listening' }; render();
         listen(res => {
           if (res.error) SP[key] = { st: 'err', msg: errMsg(res.error) };
@@ -832,6 +860,7 @@
       if (cur.done) scrollToFeedback();
     }
     else if (act === 'qmic') {
+      if (cur.sp && cur.sp.st === 'listening') { stopListening(); return; }
       cur.sp = { st: 'listening' }; render();
       listen(res => {
         if (!Q || Q.cur !== cur || cur.done) return;
