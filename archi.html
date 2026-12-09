@@ -1036,6 +1036,12 @@ function buildRoof(){
   group.add(polyMesh(slopes,mat(S.roofColor,{side:THREE.DoubleSide})));
   group.add(polyMesh(gables,mat(S.wallColor,{side:THREE.DoubleSide})));
 }
+function supportY(o){
+  const l=lv(o),inside=r=>o.x>=r.x&&o.x<=r.x+r.w&&o.y>=r.y&&o.y<=r.y+r.h;
+  if(S.rooms.some(r=>lv(r)===l&&inside(r)&&(l>0||r.type!=='jardin')))return{y:l*LH+.1,plat:false};
+  for(let k=l-1;k>=0;k--){if(S.rooms.some(r=>lv(r)===k&&r.type!=='jardin'&&inside(r)))return{y:k*LH+H+.25,plat:true};}
+  return{y:0,plat:false};
+}
 function buildSolar(o){
   const d=objDims(o),g=new THREE.Group(),pan=new THREE.Group(),rg=roofGeom();
   box(d.w+.06,.05,d.h+.06,'#c3ccd6',0,0,0,pan);
@@ -1055,8 +1061,9 @@ function buildSolar(o){
     g.position.set(o.x,HB+.3,o.y);pan.rotation.x=-.3;pan.position.y=.22;
     box(.06,.2,.06,'#8d98a5',-d.w/3,.1,0,g);box(.06,.2,.06,'#8d98a5',d.w/3,.1,0,g);
   }else{
-    const inH=S.rooms.some(r=>r.type!=='jardin'&&lv(r)===lv(o)&&o.x>=r.x&&o.x<=r.x+r.w&&o.y>=r.y&&o.y<=r.y+r.h);
-    g.position.set(o.x,lv(o)*LH+(inH?.1:0),o.y);pan.rotation.x=-.4;pan.position.y=.6;
+    const sp=supportY(o);
+    g.position.set(o.x,sp.y,o.y);pan.rotation.x=-.4;pan.position.y=.6;
+    if(sp.plat)box(d.w+.4,.25,d.h+.4,'#b9b3a6',0,-.125,0,g);
     box(.06,.6,.06,'#8d98a5',-d.w/3,.3,0,g);box(.06,.6,.06,'#8d98a5',d.w/3,.3,0,g);
   }
   return g;
@@ -1142,8 +1149,9 @@ function buildObj(o){
         wh.position.set(w*a[0],.33,a[1]*(h/2-.05));wh.castShadow=true;g.add(wh);
       });break;
   }
-  const inHouse=S.rooms.some(r=>r.type!=='jardin'&&lv(r)===lv(o)&&o.x>=r.x&&o.x<=r.x+r.w&&o.y>=r.y&&o.y<=r.y+r.h);
-  g.position.set(o.x,lv(o)*LH+(inHouse?.1:0),o.y);g.rotation.y=-o.rot*Math.PI/180;
+  const sp=supportY(o);
+  if(sp.plat)box(w+.4,.25,h+.4,'#b9b3a6',0,-.125,0,g);
+  g.position.set(o.x,sp.y,o.y);g.rotation.y=-o.rot*Math.PI/180;
   return g;
 }
 function build3D(){
