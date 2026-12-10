@@ -133,17 +133,34 @@
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
   let rec = null;
 
+  let lastU = null;
   function speak(text) {
     if (!synth || !text) return;
     try {
-      synth.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = VOIX.lang; u.rate = VOIX.vitesse;
-      const vs = synth.getVoices() || [];
-      const lg = x => String(x.lang).replace('_', '-');
-      const v = vs.find(x => lg(x) === VOIX.lang) || vs.find(x => lg(x).toLowerCase().indexOf('en') === 0);
-      if (v) u.voice = v;
-      synth.speak(u);
+      // le micro garde la session audio de l'iPad : on le coupe avant de parler
+      try { if (rec) { rec.abort(); } } catch (e) { /* ignore */ }
+      const busy = synth.speaking || synth.pending;
+      const say1 = (withVoice) => {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = VOIX.lang; u.rate = VOIX.vitesse; u.volume = 1;
+        if (withVoice) {
+          const vs = synth.getVoices() || [];
+          const lg = x => String(x.lang).replace('_', '-');
+          const v = vs.find(x => lg(x) === VOIX.lang) || vs.find(x => lg(x).toLowerCase().indexOf('en') === 0);
+          if (v) u.voice = v;
+        }
+        let started = false;
+        u.onstart = () => { started = true; };
+        lastU = u; // garde une référence : Safari peut sinon couper la voix
+        try { synth.resume(); } catch (e) { /* ignore */ }
+        synth.speak(u);
+        // pas de son au bout d'1,2 s : on réessaie une fois avec la voix par défaut
+        if (withVoice) setTimeout(() => {
+          if (!started && lastU === u && !synth.speaking) { try { synth.cancel(); } catch (e) { /* ignore */ } setTimeout(() => say1(false), 150); }
+        }, 1200);
+      };
+      // Safari : parler juste après cancel() reste muet, on laisse un court instant
+      if (busy) { synth.cancel(); setTimeout(() => say1(true), 150); } else say1(true);
     } catch (e) { /* ignore */ }
   }
   if (synth && synth.addEventListener) { try { synth.addEventListener('voiceschanged', () => synth.getVoices()); } catch (e) { /* ignore */ } }
@@ -324,6 +341,17 @@
     return null;
   }
   const starsOf = id => (S.evals[id] || {}).stars || 0;
+  // délai (en heures) avant qu'une nouvelle évaluation d'un chapitre puisse changer ses étoiles et ses XP
+  const DELAI = (typeof C.delaiRefaire === 'number' ? C.delaiRefaire : 24) * 3600 * 1000;
+  function lockLeft(id) {
+    const ev = S.evals[id];
+    if (!DELAI || !ev || !ev.t) return 0;
+    return Math.max(0, ev.t + DELAI - Date.now());
+  }
+  function leftTxt(ms) {
+    const h = Math.ceil(ms / 3600000);
+    return h <= 1 ? 'dans moins d\'1 h' : h < 24 ? 'dans ' + h + ' h' : 'demain';
+  }
   function totalXP() {
     let t = 0;
     MATIERES.forEach(m => m.chapitres.forEach(c => {
@@ -493,7 +521,8 @@
         '<div><h3>' + fmt(esc(c.titre)) + '</h3><p>' + fmt(esc(c.resume)) + '</p></div>' +
         '<div class="meta">' + starsHTML(starsOf(c.id)) +
         '<span class="tag' + (lu ? '' : ' no') + '">' + (lu ? 'Fiche lue' : 'Fiche à lire') + '</span>' +
-        (ev ? '<span>Meilleur score : ' + ev.best + '/' + ev.total + '</span>' : '') + '</div>' +
+        (ev ? '<span>Meilleur score : ' + ev.best + '/' + ev.total + '</span>' : '') +
+        (lockLeft(c.id) ? '<span>Score modifiable ' + leftTxt(lockLeft(c.id)) + '</span>' : '') + '</div>' +
         '<div class="acts"><a class="btn' + (lu ? ' alt' : ' main') + '" href="#/f/' + c.id + '">' + (lu ? 'Relire la fiche' : 'Apprendre la fiche') + '</a>' +
         '<a class="btn' + (lu ? ' main' : ' alt') + '" href="#/q/' + c.id + '">' + (ev ? 'Me réévaluer' : 'M\'évaluer') + '</a>' +
         (CARTES[c.id] ? '<button class="btn alt" data-act="map" data-id="' + c.id + '">' + UI.map + ' Carte mentale</button>' : '') + '</div></article>';
@@ -703,15 +732,20 @@
     const n = Q.items.length, score = Q.score;
     const ratio = score / n;
     const stars = ratio >= C.etoiles.trois ? 3 : ratio >= C.etoiles.deux ? 2 : ratio >= C.etoiles.une ? 1 : 0;
-    const res = { score: score, n: n, stars: stars, gain: 0, newBadges: [], fact: pick(C.faits) };
-    if (!Q.retry) {
+    const res = { score: score, n: n, stars: stars, gain: 0, newBadges: [], locked: 0, fact: pick(C.faits) };
+    const left = Q.retry ? 0 : lockLeft(Q.id);
+    if (left > 0) {
+      // trop tôt : c'est de l'entraînement, ça ne change ni les étoiles ni les XP
+      const pv = S.evals[Q.id]; pv.essais = (pv.essais || 0) + 1; save();
+      res.locked = left;
+    } else if (!Q.retry) {
       const prev = S.evals[Q.id];
       const earn = score * C.xp.bonneReponse + stars * C.xp.etoile;
       res.gain = Math.max(0, earn - (prev ? prev.xp || 0 : 0));
       const better = !prev || score > prev.best || (score === prev.best && earn > (prev.xp || 0));
       S.evals[Q.id] = {
         best: better ? score : prev.best, total: n, stars: better ? stars : prev.stars,
-        xp: better ? earn : prev.xp, essais: ((prev && prev.essais) || 0) + 1
+        xp: better ? earn : prev.xp, essais: ((prev && prev.essais) || 0) + 1, t: Date.now()
       };
       save();
       res.newBadges = syncBadges();
@@ -723,7 +757,10 @@
   function viewResult() {
     const r = Q.result;
     let nat, mood = 'happy';
-    if (Q.retry) {
+    if (r.locked) {
+      nat = r.score === r.n ? 'Bravo {prenom}, 10 sur 10 en entraînement ! Reviens demain pour le faire compter.' : 'Bien essayé {prenom} ! Relis la fiche, et reviens plus tard pour améliorer tes étoiles.';
+      mood = r.score === r.n ? 'wow' : 'think';
+    } else if (Q.retry) {
       nat = r.score === r.n ? 'Parfait {prenom} : tu as corrigé toutes tes erreurs ! Maintenant, tu ne les referas plus.' : 'Tu en as corrigé ' + r.score + ' sur ' + r.n + '. Relis la fiche et recommence, tu vas y arriver !';
       mood = r.score === r.n ? 'wow' : 'think';
     } else if (r.stars === 3) { nat = 'Trois étoiles ! Tu maîtrises ce chapitre, {prenom}. Je suis fière de toi !'; mood = 'wow'; }
@@ -734,8 +771,9 @@
     return topbar('#/m/' + Q.m.id, Q.m.court) + '<main class="wrap" style="--c:' + Q.m.couleur + '">' +
       '<section class="card res fcard"><h1 style="font-size:20px;margin-bottom:8px">' + fmt(esc(Q.c.titre)) + '</h1>' +
       '<div class="score">' + r.score + '<small> / ' + r.n + '</small></div>' +
-      (Q.retry ? '' : '<div class="bigst" role="img" aria-label="' + r.stars + ' étoiles">' + [0, 1, 2].map(i => '<span class="' + (i < r.stars ? 'on' : '') + '">★</span>').join('') + '</div>') +
+      (Q.retry || r.locked ? '' : '<div class="bigst" role="img" aria-label="' + r.stars + ' étoiles">' + [0, 1, 2].map(i => '<span class="' + (i < r.stars ? 'on' : '') + '">★</span>').join('') + '</div>') +
       (r.gain ? '<span class="xpwin">+' + r.gain + ' XP</span>' : '') +
+      (r.locked ? '<div class="trainnote"><b>Entraînement</b><br>Ton score de départ est déjà enregistré. Pour changer tes étoiles, refais cette évaluation <b>' + leftTxt(r.locked) + '</b> : d\'ici là, relis la fiche !</div>' : '') +
       (r.newBadges && r.newBadges.length ? badgeUp(r.newBadges) : '') +
       '</section>' + natacha('<p>' + say(nat) + '</p>', mood) +
       '<div class="fact"><strong>Le saviez-vous ?</strong> ' + esc(r.fact) + '</div>' +
