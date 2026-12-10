@@ -265,3 +265,5 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opa
 .rew.got{background:#FFF1C4;color:#8A5A00}
 .bdrow.lock .bdtx h3{color:#59627E}
 @media (max-width:480px){.bdrow{flex-wrap:wrap}.rew{margin-left:86px}.bdrow .medal{width:60px;height:60px}.recap b{font-size:22px}}
+
+.trainnote{background:#EEF3FB;border-radius:16px;padding:12px 14px;margin:14px 0;font-size:16px;text-align:left}
