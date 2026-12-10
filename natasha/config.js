@@ -15,6 +15,10 @@ window.CONFIG = {
     etoile: 10            // bonus par étoile gagnée
   },
 
+  // Après une évaluation, on ne peut changer les étoiles et les XP d'un chapitre qu'au bout de ce délai (en heures).
+  // Entre-temps, refaire l'évaluation reste possible mais c'est de l'entraînement. 0 = pas de délai.
+  delaiRefaire: 24,
+
   // Part de bonnes réponses nécessaire pour chaque étoile
   etoiles: { une: 0.5, deux: 0.75, trois: 0.9 },
 
