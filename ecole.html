@@ -507,7 +507,11 @@
       <div class="card digital-card">
         <div class="card-title">🚌 Carte de Bus</div>
         <div class="card-img-wrapper">
-          <img src="carte-bus.jpg" alt="Carte de Bus Manon" onerror="this.onerror=null; this.src='https://via.placeholder.com/400x250?text=Ajoutez+carte-bus.jpg';">
+          <img id="img-carte-bus" alt="Carte de Bus Manon" style="display:none">
+          <label id="pick-carte-bus" class="save-btn" style="display:block;text-align:center;cursor:pointer">
+            📷 <span>Choisir la photo</span>
+            <input type="file" accept="image/*" hidden onchange="saveCardPhoto('bus', this)">
+          </label>
         </div>
         <div class="card-hint">À présenter ou scanner au niveau de la borne bus</div>
       </div>
@@ -515,7 +519,11 @@
       <div class="card digital-card">
         <div class="card-title">🍽️ Carte Cantine (Code-Barres)</div>
         <div class="card-img-wrapper">
-          <img src="carte-cantine.jpg" alt="Carte Cantine Manon" onerror="this.onerror=null; this.src='https://via.placeholder.com/400x180?text=Ajoutez+carte-cantine.jpg';">
+          <img id="img-carte-cantine" alt="Carte Cantine Manon" style="display:none">
+          <label id="pick-carte-cantine" class="save-btn" style="display:block;text-align:center;cursor:pointer">
+            📷 <span>Choisir la photo</span>
+            <input type="file" accept="image/*" hidden onchange="saveCardPhoto('cantine', this)">
+          </label>
         </div>
         <div class="card-hint">Augmentez la luminosité du téléphone avant le passage du scanner</div>
       </div>
@@ -541,6 +549,37 @@
   </div>
 
 <script>
+  // Photos des cartes : gardées uniquement sur cet appareil, jamais envoyées sur GitHub
+  function showCard(kind) {
+    let data = null;
+    try { data = localStorage.getItem('carte_' + kind); } catch (e) {}
+    const img = document.getElementById('img-carte-' + kind);
+    if (data) { img.src = data; img.style.display = ''; }
+    document.querySelector('#pick-carte-' + kind + ' span').textContent = data ? 'Changer la photo' : 'Choisir la photo';
+  }
+
+  function saveCardPhoto(kind, input) {
+    const file = input.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const photo = new Image();
+    photo.onload = () => {
+      const k = Math.min(1, 1200 / Math.max(photo.width, photo.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(photo.width * k);
+      c.height = Math.round(photo.height * k);
+      c.getContext('2d').drawImage(photo, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      try { localStorage.setItem('carte_' + kind, c.toDataURL('image/jpeg', 0.9)); }
+      catch (e) { alert("Impossible d'enregistrer la photo sur cet appareil."); return; }
+      showCard(kind);
+    };
+    photo.onerror = () => alert('Image illisible.');
+    photo.src = url;
+    input.value = '';
+  }
+  ['bus', 'cantine'].forEach(showCard);
+
   const MAIN_TAB_ORDER = ['schedule', 'devoirs', 'notes', 'bus-live', 'cards', 'settings'];
 
   function switchMainTab(tabId) {
