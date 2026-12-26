@@ -1,5 +1,5 @@
 {
-  "solde": 6.45,
+  "solde": 21.45,
   "tirelire": 29.700000000000003,
   "objectifActuel": 35,
   "objectifCible": 300,
@@ -268,6 +268,12 @@
       "type": "gain",
       "desc": "Papa",
       "montant": 5.95
+    },
+    {
+      "date": "2026-12-26",
+      "type": "gain",
+      "desc": "Papa jeux devoirs",
+      "montant": 15
     }
   ],
   "lastAllowanceDate": {
